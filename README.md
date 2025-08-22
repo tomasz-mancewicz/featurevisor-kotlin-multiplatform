@@ -19,7 +19,7 @@ A **Kotlin Multiplatform** SDK for [Featurevisor](https://featurevisor.com) - a 
 
 ## 🏗️ Architecture
 
-This SDK follows Featurevisor v2 principles:
+This SDK follows Featurevisor some of v2 principles:
 
 - **Your app** handles datafile fetching (HTTP, caching, error handling)
 - **SDK** focuses purely on feature flag evaluation
@@ -288,7 +288,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## 📋 Changelog
 
 ### v1.0.0
-- ✅ Complete Featurevisor v2 compatibility
+- ✅ Partial Featurevisor v2 compatibility (missing hooks and some new field types)
 - ✅ Removed network dependencies (app-controlled fetching)
 - ✅ Hierarchical logging system
 - ✅ Strong-typed context with AttributeValue
