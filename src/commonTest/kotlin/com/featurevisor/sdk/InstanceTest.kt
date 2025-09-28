@@ -4,6 +4,8 @@
 package com.featurevisor.sdk
 
 import com.featurevisor.types.DatafileContent
+import com.featurevisor.types.EventName
+import com.featurevisor.types.OverrideFeature
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -31,8 +33,7 @@ class InstanceTest {
             initialFeatures = mapOf(),
             interceptContext = null,
             logger = null,
-            onRefresh = {},
-            onActivation = {},
+            // Removed old v1 event handlers - they no longer exist
             stickyFeatures = mapOf(),
         )
 
@@ -79,26 +80,93 @@ class InstanceTest {
     }
 
     @Test
-    fun `refresh callback is triggered when datafile is updated`() = runTest {
-        var refreshCallbackTriggered = false
-        var receivedDatafile: DatafileContent? = null
+    fun `datafile_set event is triggered when datafile is updated`() = runTest {
+        var eventTriggered = false
+        var receivedRevision: String? = null
+        var receivedPreviousRevision: String? = null
+        var revisionChanged: Boolean? = null
 
-        val instanceOptions = InstanceOptions(
-            onRefresh = { args ->
-                refreshCallbackTriggered = true
-                receivedDatafile = args[0] as DatafileContent
-            }
-        )
+        val systemUnderTest = FeaturevisorInstance.createInstance()
 
-        val systemUnderTest = FeaturevisorInstance.createInstance(
-            options = instanceOptions
-        )
+        // Subscribe to datafile_set event using new v2 API
+        val unsubscribe = systemUnderTest.on(EventName.DATAFILE_SET) { payload ->
+            eventTriggered = true
+            receivedRevision = payload["revision"] as String
+            receivedPreviousRevision = payload["previousRevision"] as String
+            revisionChanged = payload["revisionChanged"] as Boolean
+        }
 
-        // Update datafile should trigger refresh callback
+        // Update datafile should trigger datafile_set event
         systemUnderTest.setDatafile(datafileContent)
 
-        refreshCallbackTriggered shouldBe true
-        receivedDatafile shouldBe datafileContent
+        eventTriggered shouldBe true
+        receivedRevision shouldBe "0"
+        receivedPreviousRevision shouldBe "empty"
+        revisionChanged shouldBe true
+
+        // Clean up
+        unsubscribe()
+        systemUnderTest.shutdown()
+    }
+
+    @Test
+    fun `context_set event is triggered when context is set`() = runTest {
+        var eventTriggered = false
+        var wasReplaced: Boolean? = null
+
+        val systemUnderTest = FeaturevisorInstance.createInstance()
+
+        // Subscribe to context_set event
+        val unsubscribe = systemUnderTest.on(EventName.CONTEXT_SET) { payload ->
+            eventTriggered = true
+            wasReplaced = payload["replaced"] as Boolean
+        }
+
+        // Set context should trigger event
+        systemUnderTest.setContext(mapOf(
+            "userId" to com.featurevisor.types.AttributeValue.StringValue("test-user")
+        ))
+
+        eventTriggered shouldBe true
+        wasReplaced shouldBe false
+
+        // Clean up
+        unsubscribe()
+        systemUnderTest.shutdown()
+    }
+
+    @Test
+    fun `sticky_set event is triggered when sticky features are set`() = runTest {
+        var eventTriggered = false
+        var wasReplaced: Boolean? = null
+        var affectedFeatures: List<*>? = null
+
+        val systemUnderTest = FeaturevisorInstance.createInstance()
+
+        // Subscribe to sticky_set event
+        val unsubscribe = systemUnderTest.on(EventName.STICKY_SET) { payload ->
+            eventTriggered = true
+            wasReplaced = payload["replaced"] as Boolean
+            affectedFeatures = payload["features"] as List<*>
+        }
+
+        val stickyFeatures = mapOf(
+            "test_feature" to OverrideFeature(
+                enabled = true,
+                variation = "treatment"
+            )
+        )
+
+        // Set sticky features should trigger event
+        systemUnderTest.setSticky(stickyFeatures)
+
+        eventTriggered shouldBe true
+        wasReplaced shouldBe false
+        affectedFeatures shouldBe listOf("test_feature")
+
+        // Clean up
+        unsubscribe()
+        systemUnderTest.shutdown()
     }
 
     @Test
@@ -118,19 +186,45 @@ class InstanceTest {
     }
 
     @Test
-    fun `sticky features can be set and updated`() {
+    fun `sticky features can be set and updated via new API`() {
         val systemUnderTest = FeaturevisorInstance.createInstance()
 
         val stickyFeatures = mapOf(
-            "test_feature" to com.featurevisor.types.OverrideFeature(
+            "test_feature" to OverrideFeature(
                 enabled = true,
                 variation = "treatment"
             )
         )
 
-        systemUnderTest.setStickyFeatures(stickyFeatures)
+        // Use new v2 API method name
+        systemUnderTest.setSticky(stickyFeatures)
 
         // Verify it doesn't crash (internal state is private)
         systemUnderTest.getRevision() shouldBe "empty"
+
+        systemUnderTest.shutdown()
+    }
+
+    @Test
+    fun `event unsubscribe works correctly`() {
+        val systemUnderTest = FeaturevisorInstance.createInstance()
+        var eventCount = 0
+
+        val unsubscribe = systemUnderTest.on(EventName.DATAFILE_SET) { _ ->
+            eventCount++
+        }
+
+        // Trigger event once
+        systemUnderTest.setDatafile(datafileContent)
+        eventCount shouldBe 1
+
+        // Unsubscribe and trigger again
+        unsubscribe()
+        systemUnderTest.setDatafile(datafileContent.copy(revision = "1"))
+
+        // Should still be 1 (not incremented)
+        eventCount shouldBe 1
+
+        systemUnderTest.shutdown()
     }
 }

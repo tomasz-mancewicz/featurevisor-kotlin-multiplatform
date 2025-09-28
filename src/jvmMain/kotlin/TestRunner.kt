@@ -3,6 +3,7 @@ import com.featurevisor.sdk.InstanceOptions
 import com.featurevisor.sdk.Logger
 import com.featurevisor.sdk.isEnabled
 import com.featurevisor.types.DatafileContent
+import com.featurevisor.types.EventName
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -122,16 +123,16 @@ suspend fun testFeaturevisorWithDatafile() {
 
         // Create Featurevisor with datafile and refresh callback
         val featurevisor = FeaturevisorInstance.createInstance(
-            datafile = testDatafile,
             options = InstanceOptions(
-                logger = Logger.createLogger(Logger.LogLevel.DEBUG),
-                onRefresh = { args ->
-                    println("📋 Refresh callback triggered!")
-                    refreshTriggered = true
-                    refreshedDatafile = args[0] as DatafileContent
-                }
+                logger = Logger.createLogger(Logger.LogLevel.INFO)
             )
         )
+
+        featurevisor.on(EventName.DATAFILE_SET) { payload ->
+            val revision = payload["revision"] as String
+            val features = payload["features"] as List<*>
+            println("📄 Datafile refreshed: $revision (${features.size} features)")
+        }
 
         println("✅ Featurevisor created with test datafile")
         println("   - Revision: ${featurevisor.getRevision()}")
@@ -166,13 +167,15 @@ suspend fun testDynamicDatafileUpdates() {
         // Start with empty instance
         val featurevisor = FeaturevisorInstance.createInstance(
             options = InstanceOptions(
-                logger = Logger.createLogger(Logger.LogLevel.INFO),
-                onRefresh = { args ->
-                    val datafile = args[0] as DatafileContent
-                    println("🔄 Datafile refreshed: ${datafile.revision} (${datafile.features.size} features)")
-                }
+                logger = Logger.createLogger(Logger.LogLevel.INFO)
             )
         )
+
+        featurevisor.on(EventName.DATAFILE_SET) { payload ->
+            val revision = payload["revision"] as String
+            val features = payload["features"] as List<*>
+            println("📄 Datafile refreshed: $revision (${features.size} features)")
+        }
 
         println("✅ Started with empty Featurevisor")
         println("   - Initial revision: ${featurevisor.getRevision()}")
@@ -226,10 +229,6 @@ class FeatureRepository {
     private val featurevisor = FeaturevisorInstance.createInstance(
         options = InstanceOptions(
             logger = Logger.createLogger(Logger.LogLevel.INFO),
-            onRefresh = { args ->
-                val datafile = args[0] as DatafileContent
-                println("Repository: Datafile updated to ${datafile.revision}")
-            }
         )
     )
 

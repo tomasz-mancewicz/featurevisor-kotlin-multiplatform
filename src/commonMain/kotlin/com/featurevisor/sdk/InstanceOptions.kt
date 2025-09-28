@@ -12,7 +12,5 @@ data class InstanceOptions(
     val initialFeatures: InitialFeatures? = null,
     val interceptContext: InterceptContext? = null,
     val logger: Logger? = null,
-    val onRefresh: Listener? = null,
-    val onActivation: Listener? = null,
     val stickyFeatures: StickyFeatures? = null,
 )

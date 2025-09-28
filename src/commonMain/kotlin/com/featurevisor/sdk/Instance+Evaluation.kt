@@ -10,6 +10,7 @@ import com.featurevisor.types.BucketValue
 import com.featurevisor.types.Context
 import com.featurevisor.types.Feature
 import com.featurevisor.types.FeatureKey
+import com.featurevisor.types.GroupSegment
 import com.featurevisor.types.OverrideFeature
 import com.featurevisor.types.Required
 import com.featurevisor.types.RuleKey

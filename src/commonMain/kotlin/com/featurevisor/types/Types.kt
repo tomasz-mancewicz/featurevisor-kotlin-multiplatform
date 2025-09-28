@@ -181,6 +181,7 @@ sealed class Condition {
         val attributeKey: AttributeKey,
         val operator: Operator,
         val value: ConditionValue,
+        val regexFlags: String? = null
     ) : Condition()
 
     data class And(val and: List<Condition>) : Condition()
@@ -261,15 +262,25 @@ enum class Operator(val value: String) {
 
     // array of strings
     IN_ARRAY("in"),
-    NOT_IN_ARRAY("notIn");
+    NOT_IN_ARRAY("notIn"),
+
+    // existence checks
+    EXISTS("exists"),
+    NOT_EXISTS("notExists"),
+
+    // array inclusion
+    INCLUDES("includes"),
+    NOT_INCLUDES("notIncludes"),
+
+    // regex matching
+    MATCHES("matches"),
+    NOT_MATCHES("notMatches");
 }
 
 enum class EventName {
-    READY,
-    REFRESH,
-    UPDATE,
-    ACTIVATION,
-    ERROR,
+    DATAFILE_SET,
+    CONTEXT_SET,
+    STICKY_SET,
 }
 
 /**

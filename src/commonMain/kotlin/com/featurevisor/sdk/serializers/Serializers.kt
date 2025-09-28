@@ -371,6 +371,17 @@ internal fun mapOperator(value: String): Operator {
         // array of strings
         "in" -> Operator.IN_ARRAY
         "notIn" -> Operator.NOT_IN_ARRAY
+
+        "exists" -> Operator.EXISTS
+        "notExists" -> Operator.NOT_EXISTS
+
+        // NEW v2 operators - array inclusion
+        "includes" -> Operator.INCLUDES
+        "notIncludes" -> Operator.NOT_INCLUDES
+
+        // NEW v2 operators - regex matching
+        "matches" -> Operator.MATCHES
+        "notMatches" -> Operator.NOT_MATCHES
         else -> throw Exception("Unexpected value of operator: $value")
     }
 }

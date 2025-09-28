@@ -54,10 +54,6 @@ class FeaturevisorInstance private constructor(
     init {
         logger?.debug("Creating FeaturevisorInstance")
 
-        // Set up event listeners if provided
-        options.onRefresh?.let { emitter.addListener(REFRESH, it) }
-        options.onActivation?.let { emitter.addListener(ACTIVATION, it) }
-
         // Initialize with provided datafile or empty one
         val initialDatafile = datafile ?: createEmptyDatafile()
         datafileReader = DatafileReader(initialDatafile)
@@ -72,14 +68,32 @@ class FeaturevisorInstance private constructor(
         val oldRevision = datafileReader.getRevision()
         datafileReader = DatafileReader(datafileContent)
 
+        val newRevision = datafileContent.revision
+        val revisionChanged = oldRevision != newRevision
+
+        // Get list of all feature keys
+        val features = datafileContent.features.map { it.key }
+
         logger?.debug("Datafile updated", mapOf(
             "oldRevision" to oldRevision,
-            "newRevision" to datafileContent.revision,
-            "features" to datafileContent.features.size
+            "newRevision" to newRevision,
+            "features" to features.size
         ))
 
-        // Emit refresh event
-        emitter.emit(REFRESH, datafileContent)
+        // Emit v2 datafile_set event with proper payload structure
+        emitter.emit(DATAFILE_SET, mapOf(
+            "revision" to newRevision,
+            "previousRevision" to oldRevision,
+            "revisionChanged" to revisionChanged,
+            "features" to features
+        ))
+    }
+
+    /**
+     * Subscribe to events - New v2 API
+     */
+    fun on(event: EventName, listener: EventListener): Unsubscribe {
+        return emitter.addListener(event, listener)
     }
 
     /**
@@ -88,12 +102,50 @@ class FeaturevisorInstance private constructor(
     fun setDatafile(datafileJSON: String) {
         try {
             val datafileContent = json.decodeFromString<DatafileContent>(datafileJSON)
-
             setDatafile(datafileContent)
         } catch (e: Exception) {
             logger?.error("Could not parse datafile JSON", mapOf("error" to e))
             throw e
         }
+    }
+
+    fun setSticky(stickyFeatures: StickyFeatures, replace: Boolean = false) {
+        // TODO: Implement sticky features logic with replace behavior
+        this.stickyFeatures = if (replace) {
+            stickyFeatures
+        } else {
+            this.stickyFeatures?.let { existing ->
+                existing + stickyFeatures
+            } ?: stickyFeatures
+        }
+
+        val affectedFeatures = stickyFeatures.keys.toList()
+
+        // Emit v2 sticky_set event
+        emitter.emit(STICKY_SET, mapOf(
+            "replaced" to replace,
+            "features" to affectedFeatures
+        ))
+
+        logger?.debug("Sticky features updated", mapOf(
+            "replaced" to replace,
+            "affectedFeatures" to affectedFeatures.size
+        ))
+    }
+
+    fun setContext(context: Context, replace: Boolean = false) {
+        // TODO: Implement context management logic
+
+        // Emit v2 context_set event
+        emitter.emit(CONTEXT_SET, mapOf(
+            "replaced" to replace,
+            "context" to context
+        ))
+
+        logger?.debug("Context updated", mapOf(
+            "replaced" to replace,
+            "contextKeys" to context.keys.toList()
+        ))
     }
 
     // Configuration methods

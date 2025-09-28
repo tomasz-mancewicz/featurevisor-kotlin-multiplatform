@@ -1,5 +1,7 @@
 package com.featurevisor.sdk
 
+import com.featurevisor.sdk.serializers.ConditionSerializer
+import com.featurevisor.types.AttributeKey
 import com.featurevisor.types.AttributeValue
 import com.featurevisor.types.Condition
 import com.featurevisor.types.Condition.And
@@ -8,6 +10,7 @@ import com.featurevisor.types.Condition.Or
 import com.featurevisor.types.Condition.Plain
 import com.featurevisor.types.ConditionValue
 import com.featurevisor.types.Context
+import com.featurevisor.types.Operator
 import com.featurevisor.types.Operator.AFTER
 import com.featurevisor.types.Operator.BEFORE
 import com.featurevisor.types.Operator.CONTAINS
@@ -28,6 +31,7 @@ import com.featurevisor.types.Operator.SEMVER_LESS_THAN
 import com.featurevisor.types.Operator.SEMVER_LESS_THAN_OR_EQUALS
 import com.featurevisor.types.Operator.SEMVER_NOT_EQUALS
 import com.featurevisor.types.Operator.STARTS_WITH
+import kotlinx.serialization.Serializable
 import net.swiftzer.semver.SemVer
 import kotlin.time.ExperimentalTime
 
